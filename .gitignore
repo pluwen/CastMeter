@@ -1,0 +1,19 @@
+# 构建产物
+build/
+out/
+dist/
+cmake-build-*/
+packaging/windows/Output/
+
+# IDE
+.DS_Store
+.idea/
+.vscode/
+.vs/
+CMakeSettings.json
+*.vcxproj.user
+
+# 系统杂项
+Thumbs.db
+Desktop.ini
+*.log

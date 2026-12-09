@@ -1,0 +1,89 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch: # 手动触发（可选 macOS 验证，Windows 每次必跑）
+    inputs:
+      os:
+        description: '额外验证 macOS（hosted runner 容量紧张，可能排队/取消）'
+        type: boolean
+        default: false
+
+jobs:
+  # 仓库为 SHA-256 对象格式（commit 哈希 64 位）。actions/checkout 内部 git init
+  # 固定 sha1，fetch 报 "mismatched algorithms: client sha1; server sha256"，
+  # 预初始化也不被认（空仓库被重建）→ 统一改为手动 clone（runner git 2.5x 支持 sha256）
+  windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout (manual clone, SHA-256 repo)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global init.defaultBranch main
+          git clone --depth=1 --branch "$GITHUB_REF_NAME" \
+            "https://x-access-token:${GH_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" .
+
+      - name: Cache FetchContent dependencies
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: ${{ runner.os }}-castmeter-deps-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Configure
+        run: cmake -S . -B build -DCASTMETER_COPY_PLUGIN=OFF -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      # JUCE 官方推荐的插件验证工具：模拟宿主加载/扫描/状态存取，抓兼容性问题
+      - name: Run pluginval (VST3)
+        shell: pwsh
+        run: |
+          Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_Windows.zip" -OutFile pluginval.zip
+          Expand-Archive -Path pluginval.zip -DestinationPath pluginval
+          $exe = Get-ChildItem -Recurse -Filter pluginval.exe -Path pluginval | Select-Object -First 1
+          & $exe.FullName --strictness-level 5 --timeout-ms 180000 "build/CastMeter_artefacts/Release/VST3/CastMeter.vst3"
+
+  # macOS 每次跑会受 hosted runner 容量限制（排队后被取消），默认不随 push 跑：
+  # macOS 验证走 release.yml（打 tag 时）或本 workflow 手动触发勾选 os
+  macos:
+    if: inputs.os == true
+    runs-on: macos-latest
+    steps:
+      - name: Checkout (manual clone, SHA-256 repo)
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config --global init.defaultBranch main
+          git clone --depth=1 --branch "$GITHUB_REF_NAME" \
+            "https://x-access-token:${GH_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" .
+
+      - name: Cache FetchContent dependencies
+        uses: actions/cache@v4
+        with:
+          path: build/_deps
+          key: ${{ runner.os }}-castmeter-deps-${{ hashFiles('CMakeLists.txt') }}
+
+      - name: Configure
+        run: cmake -S . -B build -DCASTMETER_COPY_PLUGIN=OFF -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: cmake --build build --config Release --parallel
+
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+
+      - name: Run pluginval (VST3)
+        run: |
+          curl -L -o pluginval.zip https://github.com/Tracktion/pluginval/releases/latest/download/pluginval_macOS.zip
+          unzip -q pluginval.zip
+          xattr -cr pluginval.app || true
+          ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --timeout-ms 180000 "build/CastMeter_artefacts/Release/VST3/CastMeter.vst3"

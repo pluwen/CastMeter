@@ -1,0 +1,15 @@
+# 统一换行符：所有文本文件 LF（跨平台项目，macOS/Windows 双端开发）
+* text=auto eol=lf
+
+# Windows 专用脚本保持 CRLF
+*.bat text eol=crlf
+*.cmd text eol=crlf
+*.ps1 text eol=crlf
+
+# 二进制文件
+*.png binary
+*.ico binary
+*.icns binary
+*.jpg binary
+*.wav binary
+*.vst3 binary
