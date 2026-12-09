@@ -38,7 +38,7 @@ jobs:
           fi
 
       - name: Cache FetchContent dependencies
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: build/_deps
           key: ${{ runner.os }}-castmeter-deps-${{ hashFiles('CMakeLists.txt') }}
@@ -73,7 +73,7 @@ jobs:
           ./packaging/macos/make_dmg.sh "$VERSION"
 
       - name: Upload artifacts
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: CastMeter-${{ runner.os }}
           path: |
@@ -82,7 +82,7 @@ jobs:
 
       # 汇总发布：把两平台产物挂到 GitHub Release（软链接 body 自动生成）
       - name: Attach to GitHub Release
-        uses: softprops/action-gh-release@v2
+        uses: softprops/action-gh-release@v3
         if: startsWith(github.ref, 'refs/tags/')
         with:
           generate_release_notes: true
