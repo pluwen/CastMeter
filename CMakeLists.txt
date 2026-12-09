@@ -221,13 +221,22 @@ if (APPLE)
         # 默认 ad-hoc（'-'）；发布时设 CASTMETER_CODESIGN_IDENTITY 为 Developer ID
         COMMAND /usr/bin/codesign --force --sign "${CASTMETER_CODESIGN_IDENTITY}"
                 "${CMAKE_BINARY_DIR}/CastMeter_artefacts/$<CONFIG>/Standalone/CastMeter.app"
-        COMMENT "注入权限声明/应用图标 + 签名 -> CastMeter.app")
+        # 自检：链接规则被重跑时（如构建中断/重配置）会把 Info.plist 重写回
+        # 干净模板，注入与签名随之丢失，半截产物曾静默装进 /Applications 导致
+        # macOS 拒绝麦克风（v0.6.2 前的教训）。校验失败直接构建报错。
+        COMMAND /usr/bin/codesign --verify --deep
+                "${CMAKE_BINARY_DIR}/CastMeter_artefacts/$<CONFIG>/Standalone/CastMeter.app"
+        COMMAND /usr/libexec/PlistBuddy -c "Print :NSMicrophoneUsageDescription"
+                "${_castmeter_standalone_plist}"
+        COMMENT "注入权限声明/应用图标 + 签名 + 自检 -> CastMeter.app")
 
     # VST3 也签名（发布硬性要求；ad-hoc 即可进宿主）
     add_custom_command(TARGET CastMeter_VST3 POST_BUILD
         COMMAND /usr/bin/codesign --force --sign "${CASTMETER_CODESIGN_IDENTITY}"
                 "${CMAKE_BINARY_DIR}/CastMeter_artefacts/$<CONFIG>/VST3/CastMeter.vst3"
-        COMMENT "签名 -> CastMeter.vst3")
+        COMMAND /usr/bin/codesign --verify
+                "${CMAKE_BINARY_DIR}/CastMeter_artefacts/$<CONFIG>/VST3/CastMeter.vst3"
+        COMMENT "签名 + 自检 -> CastMeter.vst3")
 endif()
 
 # ==============================================================================
