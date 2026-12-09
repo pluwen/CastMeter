@@ -6,10 +6,11 @@
 namespace castmeter::core
 {
 inline constexpr const char* projectName  = "CastMeter";
-// 与根 CMakeLists.txt project(CastMeter VERSION ...) 保持一致
+// 与根 CMakeLists.txt project(CastMeter VERSION ...) 保持一致。
+// 版本号规则：问题修复加末位（0.6.1），新功能加次位（0.7.0）
 inline constexpr int         versionMajor = 0;
 inline constexpr int         versionMinor = 6;
-inline constexpr int         versionPatch = 0;
+inline constexpr int         versionPatch = 1;
 
 // 历史时长档位唯一权威表：historyMinutes 参数 0..3 ↔ 1/5/10/30 分钟。
 // 处理器（窗口点数 = 分钟 × 600）与界面（显示秒数 = 分钟 × 60、下拉文案）共用。

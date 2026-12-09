@@ -3,7 +3,8 @@ cmake_minimum_required(VERSION 3.22)
 # CMake 4.x 兼容：允许较老的三方项目（如 libebur128）按 3.5 策略解析
 set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
 
-project(CastMeter VERSION 0.6.0 LANGUAGES C CXX)
+# 版本号规则：问题修复加末位（0.6.1），新功能加次位（0.7.0）；与 src/core/CoreInfo.h 保持一致
+project(CastMeter VERSION 0.6.1 LANGUAGES C CXX)
 
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
