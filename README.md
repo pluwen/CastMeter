@@ -2,42 +2,46 @@
 
 [![CI](https://github.com/pluwen/castmeter/actions/workflows/ci.yml/badge.svg)](https://github.com/pluwen/castmeter/actions/workflows/ci.yml)
 
-响度表插件（EBU R128 / LUFS）：纯测量工具，音频原样直通，不改声音。
-目标宿主 OBS（VST3 滤镜），兼容 Reaper 等主流 DAW，另提供 Standalone 独立应用；
-直播、播客、混音监看均可使用。
+English | [简体中文](README.zh-CN.md)
 
-## 功能特性
+A loudness meter plugin (EBU R128 / LUFS): a pure measurement tool — audio passes through untouched.
+Built for OBS (VST3 filter), compatible with mainstream DAWs such as Reaper, and also available as a
+Standalone app. Made for live streaming, podcasting, and mix monitoring.
 
-- **EBU R128 / ITU-R BS.1770 测量**：M（瞬时）/ S（短期）/ I（综合）响度，
-  TruePeak / SamplePeak 真峰值与采样峰值
-- **动态参数**：LRA（响度范围，EBU Tech 3342）、PLR、PSR、Crest、积分时长
-- **可视化**：M/S 历史曲线（1~30 分钟，悬停读数）、M/S 与 L/R 条形表、
-  目标线（±1 LU 琥珀色带）、分带颜色（超标告警）
-- **直播友好**：目标预设（-14 / -16 / -23 LUFS）、量程切换（-50 / -60）、
-  重置按钮（可设播放时自动重置，OBS 场景默认关）、窗口关闭不丢数据
-- **界面**：深色/浅色主题、中文/English 切换、HiDPI、窗口大小随宿主工程保存
-- **Standalone 专属**：输出静音（防反馈啸叫，设置弹窗内）、窗口置顶、首次启动引导页、设备/窗口记忆
-- **设置弹窗**：语言/主题/量程/PSR・Crest 行/播放自动重置等低频设置集中在「设置」弹窗
-- **形态**：VST3 插件 + Standalone 独立应用；Windows / macOS 双平台
+## Features
 
-## 平台状态
+- **EBU R128 / ITU-R BS.1770 measurement**: M (Momentary) / S (Short-term) / I (Integrated)
+  loudness, plus TruePeak / SamplePeak
+- **Dynamics metrics**: LRA (Loudness Range, EBU Tech 3342), PLR, PSR, Crest, integration time
+- **Visualization**: M/S history curves (1–30 min, hover readout), M/S and L/R bar meters,
+  target line (±1 LU amber band), banded colors (over-target warning)
+- **Streaming-friendly**: target presets (-14 / -16 / -23 LUFS), scale range switching (-50 / -60),
+  reset button (optional auto-reset on playback; off by default in OBS), data survives window closing
+- **UI**: dark/light theme, 中文/English switch, HiDPI, window size saved with the host project
+- **Standalone extras**: output mute (prevents feedback howling, inside the settings dialog),
+  always-on-top, first-launch guide, device/window memory
+- **Settings dialog**: infrequent settings — language, theme, scale, PSR/Crest rows, auto-reset —
+  consolidated into one dialog
+- **Formats**: VST3 plugin + Standalone app; Windows / macOS
 
-| 平台 | VST3 | Standalone | 测试 |
+## Platform status
+
+| Platform | VST3 | Standalone | Tests |
 | --- | --- | --- | --- |
-| Windows 10/11（MSVC v143） | ✅ | ✅ | ✅ 29 用例 / 3521 断言 |
-| macOS 11+（Apple Clang） | ✅ | ✅ | ✅ |
+| Windows 10/11 (MSVC v143) | ✅ | ✅ | ✅ 29 cases / 3521 assertions |
+| macOS 11+ (Apple Clang) | ✅ | ✅ | ✅ |
 
-## 快速开始
+## Quick start
 
-推荐用 CMake Presets（自动选择平台生成器与选项）：
+CMake Presets are recommended (they pick the right generator and options per platform):
 
 ```sh
-cmake --preset windows-release       # 或 macos-release
+cmake --preset windows-release       # or macos-release
 cmake --build --preset windows-release
-ctest --preset windows-release       # 29 用例 / 3521 断言
+ctest --preset windows-release       # 29 cases / 3521 assertions
 ```
 
-手动命令（与 CI 相同，两平台通用）：
+Manual commands (same as CI, works on both platforms):
 
 ```sh
 cmake -S . -B build -DCASTMETER_COPY_PLUGIN=OFF -DCMAKE_BUILD_TYPE=Release
@@ -45,39 +49,45 @@ cmake --build build --config Release --parallel
 ctest --test-dir build -C Release --output-on-failure
 ```
 
-> Windows 注意：路径必须纯 ASCII（configure 阶段会自动检测并报错），
-> 详见 [docs/BUILD.md](docs/BUILD.md)。
+> Windows note: the build path must be pure ASCII (checked automatically at configure time);
+> see [docs/BUILD.md](docs/BUILD.md) for details.
 
-产物：
+Build outputs:
 
-- VST3：`build/CastMeter_artefacts/Release/VST3/CastMeter.vst3`
-- Standalone：`build/CastMeter_artefacts/Release/Standalone/`（macOS 为 `CastMeter.app`，Windows 为 `CastMeter.exe`）
+- VST3: `build/CastMeter_artefacts/Release/VST3/CastMeter.vst3`
+- Standalone: `build/CastMeter_artefacts/Release/Standalone/` (`CastMeter.app` on macOS,
+  `CastMeter.exe` on Windows)
 
-依赖（FetchContent 自动下载，无需手动安装）：
+Dependencies (fetched automatically via FetchContent, no manual install needed):
 
-| 依赖 | 版本 |
+| Dependency | Version |
 | --- | --- |
 | JUCE | 9.0.7 |
 | libebur128 | v1.2.6 |
-| Catch2 | v3.16.1（仅测试） |
+| Catch2 | v3.16.1 (tests only) |
 
-## 文档
+## Documentation
 
-| 文档 | 内容 |
+> Docs are currently written in Chinese.
+
+| Doc | Contents |
 | --- | --- |
-| [docs/BUILD.md](docs/BUILD.md) | 构建指南：工具链安装、Windows/macOS 步骤、构建选项、已知问题 |
-| [docs/USAGE.md](docs/USAGE.md) | 使用说明：指标含义、参数一览、OBS/Reaper 配置、虚拟声卡路由、常见问题 |
-| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | 架构说明：模块划分、线程模型与数据流、关键机制、测试覆盖 |
+| [docs/BUILD.md](docs/BUILD.md) | Build guide: toolchain setup, Windows/macOS steps, build options, known issues |
+| [docs/USAGE.md](docs/USAGE.md) | Usage: metric meanings, parameter reference, OBS/Reaper setup, virtual audio cable routing, FAQ |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | Architecture: module layout, threading model and data flow, key mechanisms, test coverage |
 
-## 设计目标
+## Design goals
 
-- 音频线程零分配零锁：测量核心重置采用双缓冲槽位交换，快照走无锁 SPSC 队列
-- 运行库静态链接（Windows 免装 VC Redist；macOS 部署目标 11.0）
-- UI CPU 占用 < 2% @30fps：曲线抽稀 + 预分配顶点数组，仅重绘自身
+- Zero allocation, zero locks on the audio thread: the measurement core resets via a
+  double-buffered slot swap; snapshots travel through a lock-free SPSC queue
+- Static runtime linking (no VC Redist needed on Windows; macOS deployment target 11.0)
+- UI CPU usage < 2% @30fps: curve decimation + preallocated vertex arrays, only repaints itself
 
-## 许可
+## License
 
-- 本项目代码以 [MIT License](LICENSE) 发布，Copyright (c) 2026 pluwen (普鲁文)
-- ⚠️ 注意：JUCE 框架为 **AGPLv3 / 商业双许可**，构建分发的插件随链接 JUCE 需遵守其条款
-  （开源场景一般适用 AGPLv3；闭源/商用需购买 JUCE 商业许可，见 juce.com）
-- libebur128（MIT）、Catch2（BSL-1.0）随源码分发时保留各自许可声明即可
+- This project's code is released under the [MIT License](LICENSE), Copyright (c) 2026 pluwen
+- ⚠️ Note: the JUCE framework is **dual-licensed under AGPLv3 / commercial terms**. Plugins built
+  and distributed with JUCE must comply with its licensing (AGPLv3 generally applies to open-source
+  use; closed-source/commercial use requires a JUCE commercial license, see juce.com)
+- libebur128 (MIT) and Catch2 (BSL-1.0): keep their respective license notices when
+  redistributing the source
