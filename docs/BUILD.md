@@ -136,9 +136,10 @@ Release 配置默认启用体积优化（LTO、死代码剔除、符号隐藏）
   Developer ID 签名 + 公证
 - **自动发布**：打 tag 触发（需与 project VERSION 一致，workflow 内校验）：
   ```sh
-  git tag v0.6.0 && git push origin v0.6.0
+  git tag v0.6.1 && git push origin v0.6.1
   ```
-  CI 双平台构建 + 测试 + 打包 + 自动挂到 GitHub Release。对外分发的签名/公证
+  CI 双平台构建 + 测试 + pluginval 验证 + 打包 + 自动挂到 GitHub Release
+  （与普通 push 同一条 workflow，发布步骤仅在 tag 时执行）。对外分发的签名/公证
   需先配好证书（见上方签名选项）
 
 ## 产物路径

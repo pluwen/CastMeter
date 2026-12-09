@@ -1,8 +1,13 @@
 name: CI
 
+# 合并了原 Release workflow：普通 push/PR → 构建 + 测试 + pluginval；
+# tag push（v*）→ 上述全部 + 版本校验 + 双平台打包 + 挂到 GitHub Release。
+# 规格书 §12 发布工程（阶段 6）。用法：git tag v0.6.1 && git push origin v0.6.1
 on:
   push:
     branches: [main]
+    tags:
+      - "v*"
   pull_request:
   workflow_dispatch: # 手动触发
 
@@ -12,6 +17,10 @@ jobs:
   # 预初始化也不被认（空仓库被重建）→ 统一改为手动 clone（runner git 2.5x 支持 sha256）
   windows:
     runs-on: windows-latest
+    # Attach to GitHub Release 需要 contents: write（仅 tag 时才有发布步骤；
+    # fork PR 的 token 由 GitHub 强制只读，不受此影响）
+    permissions:
+      contents: write
     steps:
       - name: Checkout (manual clone, SHA-256 repo)
         shell: bash
@@ -37,7 +46,8 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
 
-      # JUCE 官方推荐的插件验证工具：模拟宿主加载/扫描/状态存取，抓兼容性问题
+      # JUCE 官方推荐的插件验证工具：模拟宿主加载/扫描/状态存取，抓兼容性问题。
+      # 发布构建同样过 pluginval（合并前 tag 构建不跑这项）
       - name: Run pluginval (VST3)
         shell: pwsh
         run: |
@@ -47,10 +57,52 @@ jobs:
           $exe = Get-ChildItem -Recurse -Filter pluginval.exe -Path pluginval | Select-Object -First 1
           & $exe.FullName --strictness-level 5 --timeout-ms 180000 "build/CastMeter_artefacts/Release/VST3/CastMeter.vst3"
 
+      # ---------- 以下仅在 tag push（发布）时执行 ----------
+      - name: Verify tag matches project version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          VERSION=$(grep -oE 'project\(CastMeter VERSION [0-9.]+' CMakeLists.txt | grep -oE '[0-9.]+')
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" != "$TAG" ]; then
+            echo "tag v$TAG 与 project VERSION $VERSION 不一致"; exit 1
+          fi
+
+      - name: Build installer (Windows)
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          & $iscc "packaging\windows\castmeter.iss"
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          Copy-Item "packaging\windows\Output\*" dist\
+
+      - name: Upload artifacts
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-artifact@v7
+        with:
+          name: CastMeter-${{ runner.os }}
+          path: |
+            dist/*
+            packaging/windows/Output/*
+
+      # 挂到 GitHub Release（软链接 body 自动生成）；本 job 只产 exe，
+      # dmg 由 macOS job 并行挂上
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          files: |
+            dist/CastMeter-*-windows-setup.exe
+
   # macOS 与 Windows 均随 push 运行；若遇 hosted macOS runner 排队取消，
   # 手动 Re-run 即可（容量波动，通常重试几次能过）
   macos:
     runs-on: macos-latest
+    permissions:
+      contents: write
     steps:
       - name: Checkout (manual clone, SHA-256 repo)
         shell: bash
@@ -83,3 +135,38 @@ jobs:
           unzip -q pluginval.zip
           xattr -cr pluginval.app || true
           ./pluginval.app/Contents/MacOS/pluginval --strictness-level 5 --timeout-ms 180000 "build/CastMeter_artefacts/Release/VST3/CastMeter.vst3"
+
+      # ---------- 以下仅在 tag push（发布）时执行 ----------
+      - name: Verify tag matches project version
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          VERSION=$(grep -oE 'project\(CastMeter VERSION [0-9.]+' CMakeLists.txt | grep -oE '[0-9.]+')
+          TAG="${GITHUB_REF_NAME#v}"
+          if [ "$VERSION" != "$TAG" ]; then
+            echo "tag v$TAG 与 project VERSION $VERSION 不一致"; exit 1
+          fi
+
+      - name: Build dmg (macOS)
+        if: startsWith(github.ref, 'refs/tags/')
+        shell: bash
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          chmod +x packaging/macos/make_dmg.sh
+          ./packaging/macos/make_dmg.sh "$VERSION"
+
+      - name: Upload artifacts
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: actions/upload-artifact@v7
+        with:
+          name: CastMeter-${{ runner.os }}
+          path: dist/*
+
+      # 挂到 GitHub Release；本 job 只产 dmg，exe 由 windows job 并行挂上
+      - name: Attach to GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
+        uses: softprops/action-gh-release@v3
+        with:
+          generate_release_notes: true
+          files: |
+            dist/CastMeter-*-macos.dmg
