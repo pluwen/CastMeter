@@ -79,7 +79,7 @@ src/
 
 - APVTS 持久化参数：targetLufs / historyMinutes / meterRange / theme /
   showPsr / showCrest / resetOnPlay / language
-- state 属性额外保存：msView、displaySeconds、savedWindowW/H
+- state 属性额外保存：msView、displaySeconds、windowW/H（窗口大小，resized 时写入）
   —— 全部随 getStateInformation/setStateInformation 随宿主工程存取
 - 重置按钮是命令而非可自动化参数
 

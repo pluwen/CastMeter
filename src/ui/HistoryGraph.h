@@ -7,6 +7,8 @@
 // 量程下限由参数 meterRange 驱动（-50/-60）；鼠标悬停显示该时刻读数。
 // 绘制用预分配顶点数组，按可见宽度抽稀，仅重绘本组件。
 
+#include <cstdint>
+#include <limits>
 #include <vector>
 
 #include <juce_gui_basics/juce_gui_basics.h>
@@ -22,7 +24,8 @@ class HistoryGraph : public juce::SettableTooltipClient,
 public:
     explicit HistoryGraph (const castmeter::core::HistoryBuffer& historyBuffer);
 
-    /** 编辑器 Timer 调用：目标值/数据/视图变化后重算视图并重绘。 */
+    /** 编辑器 Timer 调用：数据（dataVersion）/目标/视图有变化时才重算顶点并重绘。
+        数据 10Hz 更新而 Timer 30Hz，无变化时直接跳过。 */
     void refresh (double targetLufsValue, bool showMomentaryShortTerm);
 
     /** 显示时间范围。 */
@@ -52,5 +55,6 @@ private:
     std::vector<juce::Point<float>> mPoints, sPoints; // 响度（M/S 视图）
     std::vector<juce::Point<float>> lPoints, rPoints; // 声道峰值（L/R 视图）
     std::vector<bool> lValid, rValid;
+    std::uint64_t lastDataVersion = std::numeric_limits<std::uint64_t>::max(); // 上次重建时的数据代号（初始值保证首帧必建）
 };
 }

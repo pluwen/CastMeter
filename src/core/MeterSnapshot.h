@@ -21,6 +21,5 @@ struct MeterSnapshot
     float crestDb         = invalidValue;      // dB，引擎填充
     float channelPeakDbfs[2] { invalidValue, invalidValue }; // L/R 声道窗口峰值
                                                              // （立体声曲线的 UI 扩展字段）
-    std::uint32_t timestampMs = 0;             // 相对启动时间
 };
 }

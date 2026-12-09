@@ -76,7 +76,9 @@ HistoryGraph::HistoryGraph (const castmeter::core::HistoryBuffer& historyBuffer)
     : buffer (historyBuffer)
 {
     setOpaque (true);
-    const std::size_t capacity = (std::size_t) castmeter::core::HistoryBuffer::kMaxPoints; // 预分配
+    // 预分配按抽稀后的顶点上限：plotWidth×2，最宽 1920 窗口下约 3800，取 4096。
+    // （旧代码按 kMaxPoints=18000 预分配，是实际用量的约 5 倍）
+    const std::size_t capacity = 4096;
     mPoints.reserve (capacity);
     sPoints.reserve (capacity);
     lPoints.reserve (capacity);
@@ -85,6 +87,14 @@ HistoryGraph::HistoryGraph (const castmeter::core::HistoryBuffer& historyBuffer)
 
 void HistoryGraph::refresh (double targetLufsValue, bool showMomentaryShortTerm)
 {
+    // 变化 guard：无新数据且目标/视图未变时跳过重建与重绘
+    // （数据 10Hz 更新，Timer 30Hz；尺寸变化走 resized() 自行重建）
+    const auto version = buffer.dataVersion();
+    if (version == lastDataVersion
+        && juce::exactlyEqual (targetLufsValue, targetValue)
+        && showMomentaryShortTerm == showMS)
+        return;
+    lastDataVersion = version;
     targetValue = targetLufsValue;
     showMS = showMomentaryShortTerm;
     rebuildPoints();
@@ -255,7 +265,12 @@ void HistoryGraph::paint (juce::Graphics& g)
     }
 }
 
-void HistoryGraph::resized() { refresh (targetValue, showMS); }
+void HistoryGraph::resized()
+{
+    // 尺寸变化：顶点几何全部失效，直接重建（不与 refresh 的数据代号 guard 关联）
+    rebuildPoints();
+    repaint();
+}
 
 void HistoryGraph::mouseMove (const juce::MouseEvent& event)
 {

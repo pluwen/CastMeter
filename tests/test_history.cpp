@@ -122,7 +122,6 @@ TEST_CASE ("SpscRing: FIFO order", "[core][history]")
 
     for (int i = 0; i < 5; ++i)
     {
-        snapshot.timestampMs = (std::uint32_t) i;
         snapshot.momentary = (float) i;
         REQUIRE (ring.push (snapshot));
     }
@@ -131,7 +130,7 @@ TEST_CASE ("SpscRing: FIFO order", "[core][history]")
     for (int i = 0; i < 5; ++i)
     {
         REQUIRE (ring.popFront (snapshot));
-        CHECK (snapshot.timestampMs == (std::uint32_t) i);
+        CHECK (snapshot.momentary == (float) i);
     }
     CHECK (ring.popFront (snapshot) == false);
 }
@@ -144,7 +143,7 @@ TEST_CASE ("SpscRing: full drops newest and counts", "[core][history]")
 
     for (int i = 0; i < 8; ++i)
     {
-        snapshot.timestampMs = (std::uint32_t) i;
+        snapshot.momentary = (float) i;
         REQUIRE (ring.push (snapshot));
     }
     REQUIRE (ring.push (snapshot) == false); // 满
@@ -153,7 +152,7 @@ TEST_CASE ("SpscRing: full drops newest and counts", "[core][history]")
     for (int i = 0; i < 8; ++i) // 原有数据完整且有序
     {
         REQUIRE (ring.popFront (snapshot));
-        CHECK (snapshot.timestampMs == (std::uint32_t) i);
+        CHECK (snapshot.momentary == (float) i);
     }
     CHECK (ring.droppedCount() == 1);
 }
@@ -224,7 +223,7 @@ TEST_CASE ("MeterSnapshot: trivially copyable and invalid sentinel", "[core][his
 
     MeterSnapshot snapshot;
     CHECK (snapshot.momentary == -std::numeric_limits<float>::infinity());
-    CHECK (snapshot.timestampMs == 0);
+    CHECK (snapshot.shortTerm == -std::numeric_limits<float>::infinity());
 }
 
 //==============================================================================

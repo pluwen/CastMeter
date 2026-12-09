@@ -7,6 +7,7 @@
 // 纯 C++，无 JUCE 依赖。
 
 #include <cstddef>
+#include <cstdint>
 #include <limits>
 #include <vector>
 
@@ -32,6 +33,10 @@ public:
 
     void clear() noexcept;
 
+    /** 数据变更代号：append / clear / setWindowPoints 每次递增。
+        绘制端据此判断"有无新数据"，跳过无谓的顶点重建（数据 10Hz、Timer 30Hz）。 */
+    std::uint64_t dataVersion() const noexcept { return version; }
+
     /** 有效点数（<= windowPoints）。 */
     int size() const noexcept { return count; }
 
@@ -49,5 +54,6 @@ private:
     int window = kDefaultPoints;
     int head = 0;   // 下一个写入位置
     int count = 0;  // 有效点数
+    std::uint64_t version = 0; // 数据变更代号（见 dataVersion）
 };
 }

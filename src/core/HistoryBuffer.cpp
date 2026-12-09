@@ -41,6 +41,7 @@ void HistoryBuffer::setWindowPoints (int points)
     window = points;
     head = keep % window;
     count = keep;
+    ++version;
 }
 
 void HistoryBuffer::append (float momentaryLufs, float shortTermLufs,
@@ -55,12 +56,14 @@ void HistoryBuffer::append (float momentaryLufs, float shortTermLufs,
     channelPeak[1][(std::size_t) head] = channelPeakDbfsR;
     head = (head + 1) % window;
     count = std::min (count + 1, window);
+    ++version;
 }
 
 void HistoryBuffer::clear() noexcept
 {
     head = 0;
     count = 0;
+    ++version;
 }
 
 float HistoryBuffer::momentaryAt (int index) const noexcept
