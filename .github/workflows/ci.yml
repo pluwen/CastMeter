@@ -42,7 +42,7 @@ jobs:
         shell: pwsh
         run: |
           # 固定版本，避免 pluginval 升级导致 CI 意外变红（v1.0.4，2026-12 核验可用）
-      Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip" -OutFile pluginval.zip
+          Invoke-WebRequest -Uri "https://github.com/Tracktion/pluginval/releases/download/v1.0.4/pluginval_Windows.zip" -OutFile pluginval.zip
           Expand-Archive -Path pluginval.zip -DestinationPath pluginval
           $exe = Get-ChildItem -Recurse -Filter pluginval.exe -Path pluginval | Select-Object -First 1
           & $exe.FullName --strictness-level 5 --timeout-ms 180000 "build/CastMeter_artefacts/Release/VST3/CastMeter.vst3"
