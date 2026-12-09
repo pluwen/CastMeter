@@ -14,6 +14,9 @@ class ControlsLookAndFeel : public juce::LookAndFeel_V4
 public:
     void setPalette (const Palette& newPalette) noexcept { palette = newPalette; }
 
+    // 界面语言（英文时不做 "Options" 中文映射，见 drawButtonText）
+    void setEnglishUi (bool english) noexcept { englishUi = english; }
+
     // 独立应用窗口标题栏：暗色底、浅色居中标题（默认实现为浅灰底黑字，与主题不符）
     void drawDocumentWindowTitleBar (juce::DocumentWindow& window, juce::Graphics& g,
                                      int width, int height, int, int,
@@ -43,9 +46,9 @@ public:
 
     void drawButtonText (juce::Graphics& g, juce::TextButton& button, bool, bool) override
     {
-        // 独立应用标题栏的 "Options" 按钮文案来自 JUCE 非 TRANS 字面量，此处映射为中文
+        // 独立应用标题栏的 "Options" 按钮文案来自 JUCE 非 TRANS 字面量，中文界面映射为「选项」
         auto text = button.getButtonText();
-        if (text == "Options")
+        if (! englishUi && text == "Options")
             text = juce::String::fromUTF8 (u8"选项");
 
         g.setColour (juce::Colour (palette.textPrimary));
@@ -81,7 +84,8 @@ public:
 
     void positionComboBoxText (juce::ComboBox& box, juce::Label& label) override
     {
-        label.setBounds (10, 0, box.getWidth() - 40, box.getHeight());
+        // 紧凑布局：左内边距 8、右侧只留箭头所需宽度（箭头占 right-18..right-10）
+        label.setBounds (8, 0, box.getWidth() - 26, box.getHeight());
         label.setFont (getComboBoxFont (box));
         label.setJustificationType (juce::Justification::centredLeft);
         label.setColour (juce::Label::textColourId, juce::Colour (palette.textPrimary));
@@ -155,7 +159,9 @@ public:
 
         if (isHighlighted && isActive)
         {
-            g.setColour (juce::Colour (0xff232834));
+            // 高亮用色板：深色主题为白色系叠加、浅色主题为黑色系叠加，
+            // 文字始终是 textPrimary，两主题对比度都够（曾硬编码深色，浅色主题下悬停项看不清）
+            g.setColour (juce::Colour (palette.gridLine));
             g.fillRect (area);
         }
 
@@ -175,5 +181,6 @@ public:
 
 private:
     Palette palette { getPalette (false) };
+    bool englishUi = false;
 };
 }

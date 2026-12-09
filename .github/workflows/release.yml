@@ -1,7 +1,7 @@
 name: Release
 
 # 规格书 §12 发布工程（阶段 6）：打 tag 触发，构建两平台产物 + 安装包并发布
-# 用法：git tag v0.5.0 && git push origin v0.5.0
+# 用法：git tag v0.6.0 && git push origin v0.6.0
 on:
   push:
     tags:
@@ -27,7 +27,7 @@ jobs:
           git clone --depth=1 --branch "$GITHUB_REF_NAME" \
             "https://x-access-token:${GH_TOKEN}@${GITHUB_SERVER_URL#https://}/${GITHUB_REPOSITORY}.git" .
 
-      # tag 必须与 project VERSION 一致（v0.5.0 ↔ 0.5.0），防止版本漂移
+      # tag 必须与 project VERSION 一致（v0.6.0 ↔ 0.6.0），防止版本漂移
       - name: Verify tag matches project version
         shell: bash
         run: |

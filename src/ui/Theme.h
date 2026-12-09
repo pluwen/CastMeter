@@ -39,8 +39,8 @@ inline Palette getPalette (bool light)
     const auto c = [] (std::uint32_t argb) { return juce::Colour (argb); };
     if (light)
         return { c (0xfff2f3f6), c (0xffe9ebee), c (0xffdfe2e8), c (0xffc9ced6), c (0x33000000),
-                 c (0xff1a1d24), c (0xff5a6270), c (0xff9aa1ad),
-                 c (0xff2f7fd6), c (0xff9b59c9), c (0xff4a5568),
+                 c (0xff1a1d24), c (0xff5a6270), c (0xff878e9c),
+                 c (0xff2f7fd6), c (0xff9b59c9), c (0xff242b36),
                  c (0xffb8860b), c (0x33b8860b),
                  c (0xff2f6fd6), c (0xff2f9e5f), c (0xffc99a2e), c (0xffd64541), c (0xffd64541) };
 

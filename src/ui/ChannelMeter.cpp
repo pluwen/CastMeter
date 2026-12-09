@@ -10,6 +10,8 @@ constexpr float kMaxDbfs = 0.0f;
 constexpr int   kScaleTicks[] = { -5, -10, -15, -20, -25, -30, -40, -50 };
 constexpr float kClipRiskDbfs = -1.0f; // -1 dBTP 风险线
 constexpr float kAxisLabelWidth = 18.0f;
+constexpr float kHoldDecayDbPerSec = 20.0f; // 峰值标记保持期满后的下落速率
+constexpr double kInvalidDb = -99.0;        // 与无效值显示 "--" 同一门槛
 }
 
 ChannelMeter::ChannelMeter()
@@ -36,10 +38,68 @@ void ChannelMeter::setMinDbfs (float minDbfsValue) noexcept
     }
 }
 
+void ChannelMeter::setPeakHoldIndex (int index) noexcept
+{
+    const int clamped = std::clamp (index, 0, 4);
+    if (clamped == peakHoldIndex)
+        return;
+    peakHoldIndex = clamped;
+    reseedHold = true; // 刚启用/换档：以当前读数为标记起点
+    repaint();
+}
+
 void ChannelMeter::setValues (double peakDbfsLeft, double peakDbfsRight)
 {
+    // 峰值保持推进（编辑器 30Hz 调用）：dt 钙位防休眠/卡帧后大步进
+    const double nowMs = juce::Time::getMillisecondCounterHiRes();
+    const double dt = std::clamp (nowMs - lastUpdateMs, 0.0, 200.0) / 1000.0;
+    lastUpdateMs = nowMs;
+
+    const bool enabled  = peakHoldIndex > 0;
+    const bool infinite = peakHoldIndex == 4;
+    static constexpr float kHoldSeconds[] = { 1.0f, 2.0f, 4.0f };
+    const float holdSeconds = (peakHoldIndex >= 1 && peakHoldIndex <= 3)
+                                  ? kHoldSeconds[peakHoldIndex - 1] : 0.0f;
+
+    if (reseedHold)
+    {
+        holdL = (float) peakDbfsLeft;
+        holdR = (float) peakDbfsRight;
+        holdStartL = holdStartR = nowMs;
+        reseedHold = false;
+    }
+
+    auto advance = [&] (float& hold, double& holdStart, double newPeak)
+    {
+        if (! enabled)
+        {
+            hold = -200.0f;
+            return;
+        }
+        if (newPeak > kInvalidDb && newPeak >= (double) hold)
+        {
+            hold = (float) newPeak; // 新峰值：立即上跳并重新计时
+            holdStart = nowMs;
+            return;
+        }
+        const bool expired = ! infinite
+                             && holdSeconds > 0.0f
+                             && (nowMs - holdStart) / 1000.0 > (double) holdSeconds;
+        if (! expired)
+            return;
+        // 保持期满：固定速率下落，不低于当前读数（读数无效则一路落出量程）
+        const float floorDb = newPeak > kInvalidDb ? (float) newPeak : minDbfs - 2.0f;
+        hold = std::max (floorDb, hold - kHoldDecayDbPerSec * (float) dt);
+    };
+
+    const float prevHoldL = holdL, prevHoldR = holdR;
+    advance (holdL, holdStartL, peakDbfsLeft);
+    advance (holdR, holdStartR, peakDbfsRight);
+
     if (! juce::exactlyEqual (peakDbfsLeft, leftPeak)
-        || ! juce::exactlyEqual (peakDbfsRight, rightPeak))
+        || ! juce::exactlyEqual (peakDbfsRight, rightPeak)
+        || std::abs (holdL - prevHoldL) > 0.01f
+        || std::abs (holdR - prevHoldR) > 0.01f)
     {
         leftPeak = peakDbfsLeft;
         rightPeak = peakDbfsRight;
@@ -101,8 +161,8 @@ void ChannelMeter::paint (juce::Graphics& g)
     g.setColour (palette.clipRisk);
     g.drawHorizontalLine ((int) clipY, lBarX, rBarX + barWidth);
 
-    drawOneBar (g, lBarX, barWidth, barTop, barBottom, "L", leftPeak);
-    drawOneBar (g, rBarX, barWidth, barTop, barBottom, "R", rightPeak);
+    drawOneBar (g, lBarX, barWidth, barTop, barBottom, "L", leftPeak, holdL);
+    drawOneBar (g, rBarX, barWidth, barTop, barBottom, "R", rightPeak, holdR);
 
     // 顶部数值小字（按条形列居中，允许略微超出条宽）
     g.setFont (juce::FontOptions (10.0f));
@@ -128,7 +188,8 @@ void ChannelMeter::paint (juce::Graphics& g)
 }
 
 void ChannelMeter::drawOneBar (juce::Graphics& g, float barX, float barWidth,
-                               float top, float bottom, const char*, double peakDbfs) const
+                               float top, float bottom, const char*, double peakDbfs,
+                               float holdValueDb) const
 {
     const float height = bottom - top;
     juce::Rectangle<float> track (barX, top, barWidth, height);
@@ -144,6 +205,16 @@ void ChannelMeter::drawOneBar (juce::Graphics& g, float barX, float barWidth,
                                             barWidth, (float) (norm * (double) height));
         g.setColour (bandColour (palette, classifyPeakLevel (peakDbfs)));
         g.fillRoundedRectangle (fill, 2.0f);
+    }
+
+    // 峰值保持标记：横线略宽于条形；到达削波风险区（≥ -1 dBFS）转红
+    if (holdValueDb > minDbfs && holdValueDb <= kMaxDbfs)
+    {
+        const double norm = ((double) holdValueDb - (double) minDbfs)
+                            / ((double) kMaxDbfs - (double) minDbfs);
+        const float y = top + (float) ((1.0 - norm) * (double) height);
+        g.setColour (holdValueDb >= kClipRiskDbfs ? palette.clipRisk : palette.textPrimary);
+        g.drawHorizontalLine ((int) y, barX - 2.0f, barX + barWidth + 2.0f);
     }
 }
 }

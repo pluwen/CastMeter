@@ -7,7 +7,54 @@
 #include <cstdio>
 #include <cstdlib>
 
+namespace
+{// JUCE 内置界面的中文文案表（键为 JUCE 源码中 TRANS() 的英文原文，已逐条核对）。
+// 随界面语言切换（见 CastMeterAudioProcessor::setBuiltInUiLanguage）。
+constexpr const char* kZhTranslations =
+    "Options=选项\n"
+    "Audio/MIDI Settings...=音频/MIDI 设置…\n"
+    "Audio/MIDI Settings=音频/MIDI 设置\n"
+    "Save current state...=保存当前状态…\n"
+    "Save current state=保存当前状态\n"
+    "Load a saved state...=加载已保存状态…\n"
+    "Load a saved state=加载已保存状态\n"
+    "Reset to default state=恢复默认状态\n"
+    "Error whilst saving=保存时出错\n"
+    "Couldn't write to the specified file!=无法写入指定的文件！\n"
+    "Error whilst loading=加载时出错\n"
+    "Couldn't read from the specified file!=无法读取指定的文件！\n"
+    "Audio device type:=音频设备类型：\n"
+    "Output:=输出：\n"
+    "Input:=输入：\n"
+    "Device:=设备：\n"
+    "Sample rate:=采样率：\n"
+    "Audio buffer size:=音频缓冲区大小：\n"
+    "Active output channels:=活动的输出声道：\n"
+    "Active input channels:=活动的输入声道：\n"
+    "(no audio output channels found)=（未找到音频输出声道）\n"
+    "(no audio input channels found)=（未找到音频输入声道）\n"
+    "Control Panel=控制面板\n"
+    "Opens the device's own control panel=打开设备自带的控制面板\n"
+    "Reset Device=重置设备\n"
+    "Resets the audio interface - sometimes needed after changing a device's properties in its custom control panel=重置音频接口——在设备自带控制面板中修改属性后有时需要执行\n"
+    "Test=测试\n"
+    "Plays a test tone=播放测试音\n"
+    "Show advanced settings...=显示高级设置…\n"
+    "OK=确定\n"
+    "Active MIDI inputs:=活动的 MIDI 输入：\n"
+    "No MIDI inputs available=没有可用的 MIDI 输入\n"
+    "Bluetooth MIDI=蓝牙 MIDI\n"
+    "Scan for bluetooth MIDI devices=扫描蓝牙 MIDI 设备\n"
+    "MIDI Output:=MIDI 输出：\n"
+    "none=无";
+} // namespace
+
 //==============================================================================
+juce::LocalisedStrings* CastMeterAudioProcessor::makeChineseMappings()
+{
+    return new juce::LocalisedStrings (juce::CharPointer_UTF8 (kZhTranslations), false);
+}
+
 juce::AudioProcessorValueTreeState::ParameterLayout CastMeterAudioProcessor::createParameterLayout()
 {
     //  参数表
@@ -24,6 +71,11 @@ juce::AudioProcessorValueTreeState::ParameterLayout CastMeterAudioProcessor::cre
     layout.add (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { "meterRange", 1 }, "Meter range",
         juce::StringArray { "-50", "-60" }, 0));
+
+    // 左侧电平表峰值保持线（设置弹窗调整保持时长；常驻 = 不下落）
+    layout.add (std::make_unique<juce::AudioParameterChoice> (
+        juce::ParameterID { "peakHold", 1 }, "Peak hold",
+        juce::StringArray { "Off", "1 s", "2 s", "4 s", "Hold" }, 1));
 
     layout.add (std::make_unique<juce::AudioParameterChoice> (
         juce::ParameterID { "theme", 1 }, "Theme",
@@ -62,6 +114,7 @@ CastMeterAudioProcessor::CastMeterAudioProcessor()
     apvts.addParameterListener ("targetLufs", this);
     apvts.addParameterListener ("historyMinutes", this);
     apvts.addParameterListener ("meterRange", this);
+    apvts.addParameterListener ("peakHold", this);
     apvts.addParameterListener ("theme", this);
     apvts.addParameterListener ("showPsr", this);
     apvts.addParameterListener ("showCrest", this);
@@ -70,47 +123,8 @@ CastMeterAudioProcessor::CastMeterAudioProcessor()
     syncFromParameters();
 
    #if JUCE_STANDALONE_APPLICATION
-    // 汉化 JUCE 独立应用内置界面（菜单栏与音频设置对话框）。
-    // 键为 JUCE 源码中 TRANS() 的英文原文（已逐条核对源码）。
-    static constexpr const char* kZhTranslations =
-        "Options=选项\n"
-        "Audio/MIDI Settings...=音频/MIDI 设置…\n"
-        "Audio/MIDI Settings=音频/MIDI 设置\n"
-        "Save current state...=保存当前状态…\n"
-        "Save current state=保存当前状态\n"
-        "Load a saved state...=加载已保存状态…\n"
-        "Load a saved state=加载已保存状态\n"
-        "Reset to default state=恢复默认状态\n"
-        "Error whilst saving=保存时出错\n"
-        "Couldn't write to the specified file!=无法写入指定的文件！\n"
-        "Error whilst loading=加载时出错\n"
-        "Couldn't read from the specified file!=无法读取指定的文件！\n"
-        "Audio device type:=音频设备类型：\n"
-        "Output:=输出：\n"
-        "Input:=输入：\n"
-        "Device:=设备：\n"
-        "Sample rate:=采样率：\n"
-        "Audio buffer size:=音频缓冲区大小：\n"
-        "Active output channels:=活动的输出声道：\n"
-        "Active input channels:=活动的输入声道：\n"
-        "(no audio output channels found)=（未找到音频输出声道）\n"
-        "(no audio input channels found)=（未找到音频输入声道）\n"
-        "Control Panel=控制面板\n"
-        "Opens the device's own control panel=打开设备自带的控制面板\n"
-        "Reset Device=重置设备\n"
-        "Resets the audio interface - sometimes needed after changing a device's properties in its custom control panel=重置音频接口——在设备自带控制面板中修改属性后有时需要执行\n"
-        "Test=测试\n"
-        "Plays a test tone=播放测试音\n"
-        "Show advanced settings...=显示高级设置…\n"
-        "OK=确定\n"
-        "Active MIDI inputs:=活动的 MIDI 输入：\n"
-        "No MIDI inputs available=没有可用的 MIDI 输入\n"
-        "Bluetooth MIDI=蓝牙 MIDI\n"
-        "Scan for bluetooth MIDI devices=扫描蓝牙 MIDI 设备\n"
-        "MIDI Output:=MIDI 输出：\n"
-        "none=无";
-    juce::LocalisedStrings::setCurrentMappings (
-        new juce::LocalisedStrings (juce::CharPointer_UTF8 (kZhTranslations), false));
+    // 汉化 JUCE 独立应用内置界面（菜单栏与音频设置对话框）；随界面语言切换
+    juce::LocalisedStrings::setCurrentMappings (makeChineseMappings());
    #endif
 }
 
@@ -119,6 +133,7 @@ CastMeterAudioProcessor::~CastMeterAudioProcessor()
     apvts.removeParameterListener ("targetLufs", this);
     apvts.removeParameterListener ("historyMinutes", this);
     apvts.removeParameterListener ("meterRange", this);
+    apvts.removeParameterListener ("peakHold", this);
     apvts.removeParameterListener ("theme", this);
     apvts.removeParameterListener ("showPsr", this);
     apvts.removeParameterListener ("showCrest", this);
@@ -132,6 +147,7 @@ void CastMeterAudioProcessor::parameterChanged (const juce::String& parameterId,
     // 消息线程：参数 → 原子镜像
     if (parameterId == "targetLufs")          targetLufs.store (newValue, std::memory_order_relaxed);
     else if (parameterId == "meterRange")     meterRangeIndex.store ((int) newValue, std::memory_order_relaxed);
+    else if (parameterId == "peakHold")       peakHoldIndex.store ((int) newValue, std::memory_order_relaxed);
     else if (parameterId == "theme")          themeLight.store (newValue > 0.5f, std::memory_order_relaxed);
     else if (parameterId == "showPsr")        showPsr.store (newValue > 0.5f, std::memory_order_relaxed);
     else if (parameterId == "showCrest")      showCrest.store (newValue > 0.5f, std::memory_order_relaxed);
@@ -163,17 +179,12 @@ void CastMeterAudioProcessor::syncFromParameters()
     sync ("targetLufs");
     sync ("historyMinutes");
     sync ("meterRange");
+    sync ("peakHold");
     sync ("theme");
     sync ("showPsr");
     sync ("showCrest");
     sync ("resetOnPlay");
     sync ("language");
-}
-
-void CastMeterAudioProcessor::setLanguageIndex (int index)
-{
-    if (auto* parameter = apvts.getParameter ("language"))
-        parameter->setValueNotifyingHost (parameter->convertTo0to1 ((float) std::clamp (index, 0, 1)));
 }
 
 void CastMeterAudioProcessor::setTargetLufsParameter (float newTargetLufs)

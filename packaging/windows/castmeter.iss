@@ -4,7 +4,7 @@
 ; 产物：Output\CastMeter-<版本>-windows-setup.exe
 
 #define AppName "CastMeter"
-#define AppVersion "0.5.0"
+#define AppVersion "0.6.0"
 #define AppPublisher "pluwen"
 #define BuildDir "..\..\build\CastMeter_artefacts\Release"
 

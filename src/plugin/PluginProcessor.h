@@ -1,5 +1,6 @@
 #pragma once
 
+#include <algorithm>
 #include <atomic>
 #include <cstdint>
 #include <limits>
@@ -18,6 +19,7 @@
     参数、设置与状态保存：
     - AudioProcessorValueTreeState 持久化参数：
       targetLufs / historyMinutes / meterRange / theme / showPsr / showCrest / resetOnPlay
+      / peakHold
     - 界面偏好（M/S 视图、显示秒数、窗口大小）存于 state 属性，随宿主工程保存恢复
     - resetOnPlay（默认关，OBS 场景）：宿主开始播放时自动重置
 */
@@ -82,6 +84,7 @@ public:
     std::atomic<bool>    showPsr          { true };
     std::atomic<bool>    showCrest        { true };
     std::atomic<int>     languageIndex    { 0 };   // 0 = 中文，1 = English
+    std::atomic<int>     peakHoldIndex    { 1 };   // 0=关 1=1s 2=2s 3=4s 4=常驻（左侧电平表峰值保持）
     std::atomic<bool>    standaloneMuteOutput { false }; // Standalone 输出静音（防反馈，测量照常）
 
     std::atomic<double>  currentSampleRate { 0.0 };
@@ -104,8 +107,47 @@ public:
     void setHistoryMinutesIndex (int index);
 
     /** 界面语言写入（消息线程，0=中文 1=English） */
-    void setLanguageIndex (int index);
+    void setLanguageIndex (int index)
+    {
+        if (auto* parameter = apvts.getParameter ("language"))
+            parameter->setValueNotifyingHost (parameter->convertTo0to1 ((float) std::clamp (index, 0, 1)));
+    }
 
+    /** 主题档位写入（设置弹窗调用；消息线程，0=深色 1=浅色） */
+    void setThemeIndex (int index)
+    {
+        if (auto* parameter = apvts.getParameter ("theme"))
+            parameter->setValueNotifyingHost (parameter->convertTo0to1 ((float) std::clamp (index, 0, 1)));
+    }
+
+    /** 量程下限档位写入（设置弹窗调用；消息线程，0=-50 1=-60） */
+    void setMeterRangeIndex (int index)
+    {
+        if (auto* parameter = apvts.getParameter ("meterRange"))
+            parameter->setValueNotifyingHost (parameter->convertTo0to1 ((float) std::clamp (index, 0, 1)));
+    }
+
+    /** 峰值保持档位写入（设置弹窗调用；消息线程，0=关 1=1s 2=2s 3=4s 4=常驻） */
+    void setPeakHoldIndex (int index)
+    {
+        if (auto* parameter = apvts.getParameter ("peakHold"))
+            parameter->setValueNotifyingHost (parameter->convertTo0to1 ((float) std::clamp (index, 0, 4)));
+    }
+
+    /** JUCE 内置界面（菜单栏/音频设置对话框）语言随界面语言切换；
+        仅独立应用生效（插件宿主内不做任何事，避免影响宿主）。 */
+    void setBuiltInUiLanguage (bool english)
+    {
+        if (! juce::JUCEApplicationBase::isStandaloneApp())
+            return;
+        if (english)
+            juce::LocalisedStrings::setCurrentMappings (nullptr);
+        else
+            juce::LocalisedStrings::setCurrentMappings (makeChineseMappings());
+    }
+
+    /** 编辑器设置弹窗的开关类 attachment 需要（APVTS 归插件所有，仅供界面绑定） */
+    juce::AudioProcessorValueTreeState& getApvts() noexcept { return apvts; }
     /** 界面语言档位读取（0=中文 1=English） */
     int getLanguageIndex() const
     {
@@ -161,6 +203,9 @@ private:
     void publishSnapshot() noexcept;                  // 音频线程：读引擎快照 → 原子变量 + 队列
     void parameterChanged (const juce::String&, float) override; // APVTS 参数 → 原子镜像
     void syncFromParameters();                        // 消息线程：参数 → 原子镜像/历史窗口
+
+    /** JUCE 内置界面的中文文案表（TRANS 键 → 中文，已逐条核对 JUCE 源码） */
+    static juce::LocalisedStrings* makeChineseMappings();
 
     static juce::AudioProcessorValueTreeState::ParameterLayout createParameterLayout();
 

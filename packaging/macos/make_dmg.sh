@@ -1,12 +1,12 @@
 #!/bin/zsh
 # CastMeter macOS dmg 打包脚本
-# 用法：packaging/macos/make_dmg.sh [版本号，默认 0.5.0]
+# 用法：packaging/macos/make_dmg.sh [版本号，默认 0.6.0]
 # 前置：先完成 Release 构建（build/CastMeter_artefacts/Release/ 下有产物）
 # 产物：dist/CastMeter-<版本>-macos.dmg（含 CastMeter.app 与 CastMeter.vst3，
 #       拖拽安装链接指向 /Applications）
 set -euo pipefail
 
-VERSION="${1:-0.5.0}"
+VERSION="${1:-0.6.0}"
 ROOT="$(cd "$(dirname "$0")/../.." && pwd)"
 RELEASE="$ROOT/build/CastMeter_artefacts/Release"
 STAGING="$ROOT/dist/staging"

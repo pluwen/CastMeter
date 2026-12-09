@@ -10,6 +10,7 @@
 #include "ui/HistoryGraph.h"
 #include "ui/MeterBar.h"
 #include "ui/NumericPanel.h"
+#include "ui/SettingsOverlay.h"
 #include "ui/Strings.h"
 #include "ui/Theme.h"
 
@@ -40,8 +41,12 @@ private:
     void applyTheme(); // 参数 → 色板下发
     void applyLanguage(); // 参数 → 文案/下拉重建
     void rebuildTargetBox();
+    void rebuildRangeBox();
+    void setTargetSelection (int id); // 目标预设回显 + 悬停说明
     void applyAlwaysOnTop (bool on); // 应用到 Standalone 窗口
-    void setupStandaloneControls(); // 输出静音/置顶开关 + 引导页（仅 Standalone）
+    void setupStandaloneControls(); // 窗口置顶开关 + 引导页（仅 Standalone）
+    void openSettings(); // 打开设置弹窗（低频设置集中于此）
+    void closeSettings();
 
     CastMeterAudioProcessor& processorRef;
 
@@ -51,16 +56,16 @@ private:
     HistoryGraph historyGraph;
     juce::TextButton resetButton;
     juce::ToggleButton msToggle;            // M/S 视图：左列换为 M/S 条形 + 曲线叠加响度线
-    juce::ComboBox rangeBox;                // 历史曲线显示范围
+    juce::ComboBox rangeBox;                // 历史曲线显示范围（1/5/10/30 分钟）
     juce::ComboBox targetBox;               // 目标预设
-    juce::ComboBox langBox;                 // 界面语言 中文/English
-    juce::TooltipWindow tooltipWindow { this, 400 }; // 曲线悬停读数
+    juce::TextButton settingsButton;        // 设置弹窗入口（语言/主题/量程等低频设置）
+    juce::TooltipWindow tooltipWindow { this, 400 }; // 曲线悬停读数 + 目标预设说明
     castmeter::ui::ControlsLookAndFeel controlsLnf; // 控件主题（编辑器析构前解除绑定）
 
     // Standalone 专用控件（插件宿主内不显示）
-    juce::ToggleButton muteOutToggle; // 输出静音（防反馈，测量照常）
     juce::ToggleButton topToggle;     // 窗口置顶
     std::unique_ptr<castmeter::ui::GuideOverlay> guideOverlay; // 首次启动引导页
+    std::unique_ptr<castmeter::ui::SettingsOverlay> settingsOverlay; // 设置弹窗（按需创建）
     bool isStandalone() const noexcept { return juce::JUCEApplicationBase::isStandaloneApp(); }
 
     castmeter::ui::Palette palette { castmeter::ui::getPalette (false) };
@@ -69,6 +74,7 @@ private:
     juce::String headerText, statusText, durationText;
     juce::String cachedM, cachedS, cachedI, cachedStatus, cachedDuration;
     double mValue = 0.0, sValue = 0.0, iValue = 0.0;
+    int appliedLanguage = -1; // 已应用的界面语言档位（变化时才重建文案）
 
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR (CastMeterAudioProcessorEditor)
 };

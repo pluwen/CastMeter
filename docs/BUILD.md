@@ -128,7 +128,7 @@ Release 配置默认启用体积优化（LTO、死代码剔除、符号隐藏）
   产物 `packaging\windows\Output\CastMeter-<版本>-windows-setup.exe`（装 Standalone + VST3，需管理员）
 - **macOS dmg**：
   ```sh
-  ./packaging/macos/make_dmg.sh 0.5.0
+  ./packaging/macos/make_dmg.sh 0.6.0
   ```
   产物 `dist/CastMeter-<版本>-macos.dmg`（含 .app + VST3，拖拽安装）。
   脚本对 dmg 做 ad-hoc codesign：macOS 12.3+ 对带 quarantine 的未签名 dmg
@@ -136,7 +136,7 @@ Release 配置默认启用体积优化（LTO、死代码剔除、符号隐藏）
   Developer ID 签名 + 公证
 - **自动发布**：打 tag 触发（需与 project VERSION 一致，workflow 内校验）：
   ```sh
-  git tag v0.5.0 && git push origin v0.5.0
+  git tag v0.6.0 && git push origin v0.6.0
   ```
   CI 双平台构建 + 测试 + 打包 + 自动挂到 GitHub Release。对外分发的签名/公证
   需先配好证书（见上方签名选项）
