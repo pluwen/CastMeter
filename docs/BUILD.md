@@ -130,7 +130,10 @@ Release 配置默认启用体积优化（LTO、死代码剔除、符号隐藏）
   ```sh
   ./packaging/macos/make_dmg.sh 0.5.0
   ```
-  产物 `dist/CastMeter-<版本>-macos.dmg`（含 .app + VST3，拖拽安装）
+  产物 `dist/CastMeter-<版本>-macos.dmg`（含 .app + VST3，拖拽安装）。
+  脚本对 dmg 做 ad-hoc codesign：macOS 12.3+ 对带 quarantine 的未签名 dmg
+  会拒绝挂载（提示“不支持”），ad-hoc 签名可避免；对外正式分发仍需
+  Developer ID 签名 + 公证
 - **自动发布**：打 tag 触发（需与 project VERSION 一致，workflow 内校验）：
   ```sh
   git tag v0.5.0 && git push origin v0.5.0

@@ -115,6 +115,16 @@ M/I 需 400ms、S 需 3s 的完整窗口才输出有效值；低于 -99 LUFS/dBT
 - **Output**：随意；**注意反馈啸叫** —— 若输入是麦克风、输出是扬声器且开外放，
   请戴耳机（或开启输出静音开关）
 
+### macOS 安装与首次打开（Gatekeeper）
+
+- dmg 已做 ad-hoc 签名，可直接双击挂载；拖拽 CastMeter.app 到 Applications、
+  VST3 拷到 `/Library/Audio/Plug-Ins/VST3/`（Finder 中拖拽时按提示输入管理员密码）
+- **首次运行若提示"无法验证开发者"**：右键 CastMeter.app → 「打开」，
+  或 `系统设置 → 隐私与安全性` 底部点「仍要打开」——本项目未经 Apple 公证
+  （Developer ID 公证需付费开发者账号），这是所有未公证开源插件的通用限制
+- 若 dmg 本身被拒（多见于第三方下载工具带隔离标记）：
+  `xattr -d com.apple.quarantine ~/Downloads/CastMeter-*-macos.dmg` 后重试
+
 ### macOS 麦克风权限
 
 - 首次打开音频输入时系统会弹权限窗，选「允许」

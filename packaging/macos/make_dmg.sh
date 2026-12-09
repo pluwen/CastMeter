@@ -32,5 +32,10 @@ hdiutil create -volname "CastMeter $VERSION" \
     "$DMG"
 
 rm -rf "$STAGING"
+
+# ad-hoc 签名：无 Apple Developer 账号时的替代方案。带 quarantine 的未签名 dmg
+# 在 macOS 12.3+ 会被 Gatekeeper 拒绝挂载（提示“不支持”）；ad-hoc 签名可免部分
+# 提示，但对外分发仍需 Developer ID + 公证才能彻底免检（见 docs/BUILD.md）。
+codesign --sign - "$DMG"
 echo "打包完成：$DMG"
 echo "提示：对外分发前需 Developer ID 签名 + 公证（见 docs/BUILD.md 签名章节）"
