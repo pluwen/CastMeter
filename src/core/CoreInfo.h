@@ -10,4 +10,9 @@ inline constexpr const char* projectName  = "CastMeter";
 inline constexpr int         versionMajor = 0;
 inline constexpr int         versionMinor = 6;
 inline constexpr int         versionPatch = 0;
+
+// 历史时长档位唯一权威表：historyMinutes 参数 0..3 ↔ 1/5/10/30 分钟。
+// 处理器（窗口点数 = 分钟 × 600）与界面（显示秒数 = 分钟 × 60、下拉文案）共用。
+inline constexpr int kHistoryMinutes[]  = { 1, 5, 10, 30 };
+inline constexpr int kNumHistoryChoices = (int) (sizeof (kHistoryMinutes) / sizeof (kHistoryMinutes[0]));
 }

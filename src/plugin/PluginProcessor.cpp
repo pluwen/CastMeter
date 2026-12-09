@@ -1,6 +1,7 @@
 #include "PluginProcessor.h"
 
 #include "PluginEditor.h"
+#include "core/CoreInfo.h"
 
 #include <algorithm>
 #include <cmath>
@@ -157,10 +158,9 @@ void CastMeterAudioProcessor::parameterChanged (const juce::String& parameterId,
         standaloneMuteOutput.store (newValue > 0.5f, std::memory_order_relaxed);
     else if (parameterId == "historyMinutes")
     {
-        // 档位 0..3 ↔ 1/5/10/30 分钟 → 历史窗口（100ms/点）
-        static constexpr int kMinutes[] = { 1, 5, 10, 30 };
-        const int index = std::clamp ((int) newValue, 0, 3);
-        historyBuffer.setWindowPoints (kMinutes[index] * 600);
+        // 档位 0..3 ↔ 1/5/10/30 分钟（表见 CoreInfo.h）→ 历史窗口（100ms/点）
+        const int index = std::clamp ((int) newValue, 0, (int) castmeter::core::kNumHistoryChoices - 1);
+        historyBuffer.setWindowPoints (castmeter::core::kHistoryMinutes[index] * 600);
     }
 }
 
@@ -216,7 +216,6 @@ void CastMeterAudioProcessor::prepareToPlay (double sampleRate, int samplesPerBl
     // 每 100ms 采样一次快照
     snapshotIntervalFrames = std::max<std::int64_t> (1, (std::int64_t) std::llround (0.1 * sampleRate));
     framesToNextSnapshot = snapshotIntervalFrames;
-    totalFramesSinceStart = 0;
 
     // 宿主开始播放时自动重置（OBS 场景通常关闭）
     if (prepared && apvts.getRawParameterValue ("resetOnPlay")->load() > 0.5f)
@@ -268,7 +267,6 @@ void CastMeterAudioProcessor::processBlock (juce::AudioBuffer<float>& buffer, ju
 
     const float* channelPointers[2] { buffer.getReadPointer (0), buffer.getReadPointer (1) };
     loudnessEngine.process (channelPointers, (size_t) numFrames);
-    totalFramesSinceStart += numFrames;
     diagBufferChannels.store ((std::uint32_t) numChannels, std::memory_order_relaxed);
 
     framesToNextSnapshot -= numFrames;
@@ -325,10 +323,6 @@ void CastMeterAudioProcessor::publishSnapshot() noexcept
     snapshot.lra     = (float) engineSnapshot.lraLufs;
     snapshot.crestDb = (float) engineSnapshot.crestDb;
 
-    const double sampleRate = loudnessEngine.getSampleRateHz();
-    if (sampleRate > 0.0)
-        snapshot.timestampMs = (std::uint32_t) std::llround (
-            (double) totalFramesSinceStart / sampleRate * 1000.0);
     snapshotRing.push (snapshot); // 满则丢弃最新并计数（消费端 30Hz 全量排空）
 
     framesToNextSnapshot += snapshotIntervalFrames;
@@ -411,10 +405,9 @@ juce::AudioProcessorEditor* CastMeterAudioProcessor::createEditor()
 //==============================================================================
 void CastMeterAudioProcessor::getStateInformation (juce::MemoryBlock& dest)
 {
-    // 参数 + 界面偏好 + 窗口大小，随宿主工程保存
+    // 参数 + 界面偏好 + 窗口大小，随宿主工程保存。
+    // 窗口大小由 saveWindowSize() 写入 state 的 windowW/windowH 属性，此处不再重复存第二份。
     auto state = apvts.copyState();
-    state.setProperty ("savedWindowW", getSavedWindowWidth(), nullptr);
-    state.setProperty ("savedWindowH", getSavedWindowHeight(), nullptr);
     if (auto xml = state.createXml())
         copyXmlToBinary (*xml, dest);
 }

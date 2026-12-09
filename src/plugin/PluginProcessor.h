@@ -216,7 +216,6 @@ private:
 
     std::int64_t snapshotIntervalFrames = 1; // 0.1s 对应的帧数
     std::int64_t framesToNextSnapshot   = 1;
-    std::int64_t totalFramesSinceStart  = 0; // 音频线程：MeterSnapshot::timestampMs 用
 
     // 诊断计数（仅设置 CASTMETER_DIAG 环境变量时输出到 /tmp/castmeter_diag.log）
     std::atomic<std::uint32_t> diagPublishCount { 0 }; // 音频线程：publishSnapshot 次数

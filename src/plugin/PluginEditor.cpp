@@ -19,9 +19,8 @@ constexpr float kTargetPresets[] = { -16.0f, -14.0f, -20.0f, -23.0f, -24.0f };
 constexpr int kNumTargetPresets = 5;
 constexpr int kCustomTargetId = 6; // "自定义"
 
-// 历史时长档位（与 historyMinutes 参数 0..3 一致）：档位 → 显示秒数
-constexpr double kRangeSeconds[] = { 60.0, 300.0, 600.0, 1800.0 };
-constexpr int kNumRangeChoices = 4;
+// 历史时长档位唯一权威表见 core/CoreInfo.h（kHistoryMinutes，0..3 ↔ 1/5/10/30 分钟）：
+// 显示秒数 = 分钟 × 60；档位与 historyMinutes 参数一致。
 }
 
 //==============================================================================
@@ -60,12 +59,14 @@ CastMeterAudioProcessorEditor::CastMeterAudioProcessorEditor (CastMeterAudioProc
     // 历史曲线显示范围（档位与 historyMinutes 参数一致：1/5/10/30 分钟）
     rangeBox.onChange = [this]
     {
-        processorRef.setHistoryMinutesIndex (rangeBox.getSelectedItemIndex());
-        historyGraph.setDisplaySeconds (kRangeSeconds[std::clamp (rangeBox.getSelectedItemIndex(), 0, kNumRangeChoices - 1)]);
+        const int index = std::clamp (rangeBox.getSelectedItemIndex(), 0, castmeter::core::kNumHistoryChoices - 1);
+        processorRef.setHistoryMinutesIndex (index);
+        historyGraph.setDisplaySeconds (castmeter::core::kHistoryMinutes[index] * 60.0);
     };
     rebuildRangeBox();
     addAndMakeVisible (rangeBox);
-    historyGraph.setDisplaySeconds (kRangeSeconds[std::clamp (processorRef.getHistoryMinutesIndex(), 0, kNumRangeChoices - 1)]);
+    historyGraph.setDisplaySeconds (
+        castmeter::core::kHistoryMinutes[std::clamp (processorRef.getHistoryMinutesIndex(), 0, castmeter::core::kNumHistoryChoices - 1)] * 60.0);
 
     // 目标预设；文案随语言参数重建
     targetBox.onChange = [this]
@@ -324,15 +325,14 @@ void CastMeterAudioProcessorEditor::setTargetSelection (int id)
 
 void CastMeterAudioProcessorEditor::rebuildRangeBox()
 {
-    // 历史时长档位（1/5/10/30，与 historyMinutes 参数一致）：文案随语言重建，
-    // 选中值按当前参数回显（onChange 未触发，显示范围不受影响）
-    static constexpr int kMinutes[] = { 1, 5, 10, 30 };
+    // 历史时长档位（1/5/10/30，与 historyMinutes 参数一致，表见 CoreInfo.h）：
+    // 文案随语言重建，选中值按当前参数回显（onChange 未触发，显示范围不受影响）
     const juce::String unit = juce::String::fromUTF8 (strings.minuteShort);
 
     rangeBox.clear (juce::dontSendNotification);
-    for (int i = 0; i < kNumRangeChoices; ++i)
-        rangeBox.addItem (juce::String (kMinutes[i]) + " " + unit, i + 1);
-    rangeBox.setSelectedItemIndex (std::clamp (processorRef.getHistoryMinutesIndex(), 0, kNumRangeChoices - 1),
+    for (int i = 0; i < castmeter::core::kNumHistoryChoices; ++i)
+        rangeBox.addItem (juce::String (castmeter::core::kHistoryMinutes[i]) + " " + unit, i + 1);
+    rangeBox.setSelectedItemIndex (std::clamp (processorRef.getHistoryMinutesIndex(), 0, castmeter::core::kNumHistoryChoices - 1),
                                    juce::dontSendNotification);
 }
 
