@@ -8,6 +8,10 @@ A loudness meter plugin (EBU R128 / LUFS): a pure measurement tool — audio pas
 Built for OBS (VST3 filter), compatible with mainstream DAWs such as Reaper, and also available as a
 Standalone app. Made for live streaming, podcasting, and mix monitoring.
 
+<p align="center">
+  <img src="docs/images/screenshot-main.png" alt="CastMeter main window (Standalone, dark theme)" width="800">
+</p>
+
 ## Features
 
 - **EBU R128 / ITU-R BS.1770 measurement**: M (Momentary) / S (Short-term) / I (Integrated)

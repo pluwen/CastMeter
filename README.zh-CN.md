@@ -8,6 +8,10 @@
 目标宿主 OBS（VST3 滤镜），兼容 Reaper 等主流 DAW，另提供 Standalone 独立应用；
 直播、播客、混音监看均可使用。
 
+<p align="center">
+  <img src="docs/images/screenshot-main.png" alt="CastMeter 主界面（Standalone，深色主题）" width="800">
+</p>
+
 ## 功能特性
 
 - **EBU R128 / ITU-R BS.1770 测量**：M（瞬时）/ S（短期）/ I（综合）响度，
