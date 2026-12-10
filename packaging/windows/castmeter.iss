@@ -1,10 +1,14 @@
 ; CastMeter Windows 安装包脚本（Inno Setup 6）
 ; 用法：ISCC packaging\windows\castmeter.iss
+;       CI 会传 /DAppVersion=<版本>（从 CMakeLists 提取），避免与工程版本脱节
 ; 前置：先完成 Release 构建（build\CastMeter_artefacts\Release\ 下有产物）
 ; 产物：Output\CastMeter-<版本>-windows-setup.exe
 
 #define AppName "CastMeter"
-#define AppVersion "0.6.0"
+; 未外部传入时的兜底默认值；发布一律以 CI /D 传入为准
+#ifndef AppVersion
+#define AppVersion "0.6.2"
+#endif
 #define AppPublisher "pluwen"
 #define BuildDir "..\..\build\CastMeter_artefacts\Release"
 
