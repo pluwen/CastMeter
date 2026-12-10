@@ -96,6 +96,9 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v3
         with:
+          # 正文取自 RELEASE_NOTES.md（英文在前、中文在后，发版前更新）；
+          # generate_release_notes 会在其后追加自动生成的 Full Changelog 链接
+          body_path: RELEASE_NOTES.md
           generate_release_notes: true
           files: |
             dist/CastMeter-*-windows-setup.exe
@@ -170,6 +173,7 @@ jobs:
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v3
         with:
+          body_path: RELEASE_NOTES.md
           generate_release_notes: true
           files: |
             dist/CastMeter-*-macos.dmg

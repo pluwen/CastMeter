@@ -141,6 +141,10 @@ Release 配置默认启用体积优化（LTO、死代码剔除、符号隐藏）
   CI 双平台构建 + 测试 + pluginval 验证 + 打包 + 自动挂到 GitHub Release
   （与普通 push 同一条 workflow，发布步骤仅在 tag 时执行）。对外分发的签名/公证
   需先配好证书（见上方签名选项）
+- **Release 正文**：发版前更新根目录 `RELEASE_NOTES.md`——结构固定为英文在前、
+  中文在后；CI 挂产物时读取该文件作为 Release 正文，并在末尾追加自动生成的
+  Full Changelog 链接。Windows 安装包版本号由 CI 从 CMakeLists 自动提取，
+  iss 里的默认值仅手工打包兜底
 
 ## 产物路径
 
